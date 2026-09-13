@@ -5,7 +5,7 @@
 
 void test_module_name(void);
 void cmd_test(void);
-void cmd_math(int a, int b);
+void cmd_math(int argc, char *argv[]);
 void cmd_info(void);
 void cmd_help(void);
 

@@ -3,5 +3,7 @@
 
 void sample_test(int argc, char *argv[])
 {
+    (void)argc;
+    (void)argv;
     printf("Hello User !!! \n");
 }

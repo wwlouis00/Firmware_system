@@ -48,7 +48,6 @@ static void cmd_info(int argc, char *argv[]);
 static void cmd_help(int argc, char *argv[]);
 static void cmd_exit(int argc, char *argv[]);
 static void linux_test(int argc, char **argv);
-void SwitchTest( void );
 /* -------------------------------------------------------------------------- */
 /*                               Command Table                                 */
 /* -------------------------------------------------------------------------- */
@@ -94,12 +93,15 @@ static const int cmd_count = sizeof(cmd_table) / sizeof(cmd_table[0]);
 
 static void cmd_test(int argc, char *argv[])
 {
+    (void)argc;
+    (void)argv;
     printf("Hello world!\n");
 }
 
 static void linux_test(int argc, char **argv)
 {
-   // Default precision for Pi calculation
+    (void)argc;
+    (void)argv;
     printf("\n--- Linux Environment Test ---\n");
 
     printf("[1/2] 列出目錄檔案 (ls):\n");
@@ -113,12 +115,16 @@ static void linux_test(int argc, char **argv)
 
 static void cmd_info(int argc, char *argv[])
 {
+    (void)argc;
+    (void)argv;
     printf("\n[BUILD INFO] %s %s\n", __DATE__, __TIME__);
     printf("\n[VERSION]    %s%03d_V%03d\n", PROJECT, TSTCODE_SUBVER, TSTCODE_VER);
 }
 
 static void cmd_help(int argc, char *argv[])
 {
+    (void)argc;
+    (void)argv;
     printf("\n[AVAILABLE COMMANDS]\n");
 
     for (int i = 0; i < cmd_count; i++) {
@@ -130,6 +136,8 @@ static int g_exit_flag = 0;
 
 static void cmd_exit(int argc, char *argv[])
 {
+    (void)argc;
+    (void)argv;
     printf("Exiting...\n");
     g_exit_flag = 1;
 }
@@ -165,38 +173,8 @@ static void process_command(char *input)
     printf("Unknown command: %s\n", argv[0]);
 }
 
-void SwitchTest( void )
-{
-    // int i, runTimes = 0; 
-    // int result = TEST_OK;
-
-    // CMD_ITEMS *MainItem;
-    // CMD_ITEMS TestItem;
-    // for( i = 0; i < 10000; i++ )
-    // {
-    //     switch( i % 5 )
-    //     {
-    //         case 0:
-    //             runTimes++;
-    //             break;
-    //         case 1:
-    //             runTimes++;
-    //             break;
-    //         case 2:
-    //             runTimes++;
-    //             break;
-    //         case 3:
-    //             runTimes++;
-    //             break;
-    //         case 4:
-    //             runTimes++;
-    //             break;
-    //         default:
-    //             printf("Error in SwitchTest()\n");
-    //             break;
-    //     }
-    // }
-}
+/* SwitchTest() function removed - dead code */
+/* Use command interface instead for testing */
 
 /* -------------------------------------------------------------------------- */
 /*                                   main()                                    */
@@ -224,11 +202,6 @@ int main(void)
 
         process_command(input_buf);
     }
-#endif
-
-#if EMBEDDED
-    SwitchTest();
-    while (1) ;
 #endif
 
     return 0;

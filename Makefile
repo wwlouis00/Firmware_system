@@ -30,14 +30,17 @@ endif
 # ------------------------------------------------------------
 # 編譯旗標設定
 # ------------------------------------------------------------
-CFLAGS := -Wall
+CFLAGS := -Wall -Wextra -Wpedantic -Wundef
+CFLAGS += -std=c99 -fstack-protector-strong
+CFLAGS += -Wwrite-strings -Wconversion -Wshadow
+CFLAGS += -Wstrict-prototypes -Wmissing-prototypes
 
 ifeq ($(BUILD), release)
-	CFLAGS += -O2
+	CFLAGS += -O2 -DNDEBUG
 else ifeq ($(BUILD), asan)
-	CFLAGS += -fsanitize=address -g
+	CFLAGS += -fsanitize=address,undefined -g -O0 -DDEBUG
 else
-	CFLAGS += -g
+	CFLAGS += -g -O0 -DDEBUG
 endif
 
 # ------------------------------------------------------------
