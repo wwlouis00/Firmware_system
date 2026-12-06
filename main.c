@@ -10,18 +10,15 @@
 /* -------------------------------------------------------------------------- */
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <dirent.h>
-#include <errno.h>
-#include <limits.h>
 #include <time.h>
 #include <unistd.h>
 #include <sys/utsname.h>
-#include <sys/wait.h>
 
 
 #include "math_utils.h"
+#include "test_suite.h"
 #include "version.h"
 #include "define.h"
 
@@ -57,6 +54,7 @@ static void cmd_pwd(int argc, char *argv[]);
 static void cmd_time(int argc, char *argv[]);
 static void cmd_mem(int argc, char *argv[]);
 static void cmd_stress(int argc, char *argv[]);
+static void cmd_smoke(int argc, char *argv[]);
 /* -------------------------------------------------------------------------- */
 /*                               Command Table                                 */
 /* -------------------------------------------------------------------------- */
@@ -69,6 +67,7 @@ static command_t cmd_table[] =
     { ".TIME", "Print current local time",       cmd_time },
     { ".MEM", "Display memory information",      cmd_mem },
     { ".STRESS", "Stress CPU/memory: .STRESS [seconds] [cpu] [memory_mb]", cmd_stress },
+    { ".SMOKE", "Run the automated smoke suite", cmd_smoke },
     { ".INFO", "Print build and version info",  cmd_info },
     { ".HELP", "Show help message",             cmd_help },
     { ".EXIT", "Exit program",                  cmd_exit },
@@ -190,96 +189,16 @@ static void cmd_mem(int argc, char *argv[])
     }
 }
 
-static int parse_positive_int(const char *text, int minimum, int maximum, int *value)
-{
-    char *end;
-    long parsed;
-
-    errno = 0;
-    parsed = strtol(text, &end, 10);
-    if (errno != 0 || end == text || *end != '\0'
-        || parsed < minimum || parsed > maximum) {
-        return 0;
-    }
-
-    *value = (int)parsed;
-    return 1;
-}
-
 static void cmd_stress(int argc, char *argv[])
 {
-    int seconds = 10;
-    int cpu_workers = 1;
-    int memory_mb = 128;
-    pid_t pid;
-    int status;
-    char timeout_arg[32];
-    char cpu_arg[32];
-    char memory_arg[32];
-    char memory_bytes[32];
+    run_stress_command(argc, argv);
+}
 
-    if (argc > 4) {
-        printf("Usage: .STRESS [seconds] [cpu_workers] [memory_mb]\n");
-        return;
-    }
-
-    if (argc >= 2
-        && !parse_positive_int(argv[1], 1, 3600, &seconds)) {
-        printf("Error: seconds must be between 1 and 3600\n");
-        return;
-    }
-    if (argc >= 3
-        && !parse_positive_int(argv[2], 1, 256, &cpu_workers)) {
-        printf("Error: cpu_workers must be between 1 and 256\n");
-        return;
-    }
-    if (argc >= 4
-        && !parse_positive_int(argv[3], 1, 10240, &memory_mb)) {
-        printf("Error: memory_mb must be between 1 and 10240\n");
-        return;
-    }
-
-    snprintf(timeout_arg, sizeof(timeout_arg), "%ds", seconds);
-    snprintf(cpu_arg, sizeof(cpu_arg), "%d", cpu_workers);
-    snprintf(memory_bytes, sizeof(memory_bytes), "%dM", memory_mb);
-    snprintf(memory_arg, sizeof(memory_arg), "1");
-
-    pid = fork();
-    if (pid < 0) {
-        perror("fork");
-        return;
-    }
-    if (pid == 0) {
-        execlp("stress-ng", "stress-ng",
-               "--timeout", timeout_arg,
-               "--cpu", cpu_arg,
-               "--vm", memory_arg,
-               "--vm-bytes", memory_bytes,
-               "--metrics-brief",
-               (char *)NULL);
-        perror("stress-ng");
-        _exit(127);
-    }
-
-    printf("\n--- Stress App Test ---\n");
-    printf("Duration: %d seconds, CPU workers: %d, Memory: %d MB\n",
-           seconds, cpu_workers, memory_mb);
-    printf("Running stress-ng...\n");
-
-    if (waitpid(pid, &status, 0) < 0) {
-        perror("waitpid");
-        return;
-    }
-
-    if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
-        printf("Stress test completed successfully.\n");
-    } else if (WIFEXITED(status)) {
-        printf("Stress test failed with exit code %d.\n",
-               WEXITSTATUS(status));
-    } else if (WIFSIGNALED(status)) {
-        printf("Stress test terminated by signal %d.\n",
-               WTERMSIG(status));
-    }
+static void cmd_smoke(int argc, char *argv[])
+{
+    (void)argc;
+    (void)argv;
+    run_diagnostic_suite_cli("smoke", 0, NULL, NULL);
 }
 
 static void cmd_info(int argc, char *argv[])
@@ -321,10 +240,15 @@ static void process_command(char *input)
     int argc = 0;
 
     /* Tokenize input command */
-    char *tok = strtok(input, " ");
+    char *tok = strtok(input, " \t\r\n");
     while (tok && argc < MAX_ARGS) {
         argv[argc++] = tok;
-        tok = strtok(NULL, " ");
+        tok = strtok(NULL, " \t\r\n");
+    }
+
+    if (tok != NULL) {
+        printf("Too many arguments (maximum %d)\n", MAX_ARGS - 1);
+        return;
     }
 
     if (argc == 0) {
@@ -349,8 +273,77 @@ static void process_command(char *input)
 /*                                   main()                                    */
 /* -------------------------------------------------------------------------- */
 
-int main(void)
+static void print_usage(void)
 {
+    printf("Usage: ModuleTest [options]\n");
+    printf("Options:\n");
+    printf("  --suite <name>  Run suite (smoke, stress)\n");
+    printf("  --json          Print JSON report\n");
+    printf("  --log <path>    Write JSON report to path\n");
+    printf("  --config <path> Load test suite configuration\n");
+    printf("  --help          Show this help\n");
+    printf("  --interactive   Start interactive command mode\n");
+}
+
+int main(int argc, char *argv[])
+{
+    const char *suite_name = NULL;
+    const char *log_path = NULL;
+    const char *config_path = NULL;
+    int json_output = 0;
+    int interactive = 0;
+    int i;
+
+    for (i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--suite") == 0) {
+            if (++i >= argc) {
+                fprintf(stderr, "Missing suite name\n");
+                return 2;
+            }
+            suite_name = argv[i];
+        } else if (strcmp(argv[i], "--json") == 0) {
+            json_output = 1;
+        } else if (strcmp(argv[i], "--log") == 0) {
+            if (++i >= argc) {
+                fprintf(stderr, "Missing log path\n");
+                return 2;
+            }
+            log_path = argv[i];
+        } else if (strcmp(argv[i], "--config") == 0) {
+            if (++i >= argc) {
+                fprintf(stderr, "Missing configuration path\n");
+                return 2;
+            }
+            config_path = argv[i];
+        } else if (strcmp(argv[i], "--interactive") == 0) {
+            interactive = 1;
+        } else if (strcmp(argv[i], "--help") == 0
+                   || strcmp(argv[i], "-h") == 0) {
+            print_usage();
+            return 0;
+        } else {
+            fprintf(stderr, "Unknown option: %s\n", argv[i]);
+            print_usage();
+            return 2;
+        }
+    }
+
+    if (suite_name != NULL) {
+        return run_diagnostic_suite_cli(suite_name, json_output, log_path,
+                                        config_path);
+    }
+
+    if (json_output || log_path != NULL || config_path != NULL) {
+        fprintf(stderr, "JSON, log, and config options require --suite <name>\n");
+        return 2;
+    }
+
+    if (interactive || argc == 1) {
+        if (argc == 1) {
+            interactive = 1;
+        }
+    }
+
     printf("\n[BUILD INFO] %s %s\n", __DATE__, __TIME__);
     printf("\n[VERSION]    %s%03d_V%03d\n", PROJECT, TSTCODE_SUBVER, TSTCODE_VER);
 
@@ -363,7 +356,7 @@ int main(void)
 
         printf("\n> ");
         if (!fgets(input_buf, sizeof(input_buf), stdin)) {
-            continue;
+            break;
         }
 
         /* Remove trailing newline */

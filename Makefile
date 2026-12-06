@@ -67,10 +67,20 @@ CPPFLAGS := $(addprefix -I,$(INC_DIRS))
 # ------------------------------------------------------------
 # 編譯規則
 # ------------------------------------------------------------
-.PHONY: all clean help
+.PHONY: all clean help smoke test
 
 # 預設目標
 all: $(TARGET)
+
+smoke: $(TARGET)
+	@./$(TARGET) --suite smoke
+
+test: $(TARGET)
+	@if [ "$(PLATFORM)" != "ubuntu" ]; then \
+		echo "CLI tests can only run on the native Ubuntu target"; \
+		exit 1; \
+	fi
+	@sh test/cli_tests.sh ./$(TARGET)
 
 # 連結 (Linking)
 $(TARGET): $(OBJS)
@@ -101,4 +111,5 @@ help:
 	@echo "  make PLATFORM=ubuntu   - 編譯 Ubuntu 執行檔 (ModuleTest_ubuntu)"
 	@echo "  make PLATFORM=rpi      - 編譯樹莓派 執行檔 (ModuleTest_rpi)"
 	@echo "  make BUILD=release     - 開啟 O2 優化"
+	@echo "  make PLATFORM=ubuntu test - 執行 CLI 回歸測試"
 	@echo "  make clean             - 清除所有產出物"
