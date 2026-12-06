@@ -1,0 +1,7 @@
+*.o
+*.obj
+*.swp
+*.swo
+ModuleTest
+ModuleTest_ubuntu
+ModuleTest_rpi

@@ -20,6 +20,32 @@ This project is an **interactive command-based test application** written in C. 
 
 ## Build & Installation
 
+### Ubuntu Build
+
+安裝必要工具：
+
+```bash
+sudo apt update
+sudo apt install build-essential stress-ng
+```
+
+預設直接編譯 Ubuntu 版本：
+
+```bash
+chmod +x build.sh
+./build.sh ubuntu
+```
+
+產物會直接寫入專案根目錄：
+
+* `ModuleTest_ubuntu`
+* 或使用 `make`：
+
+```bash
+make PLATFORM=ubuntu
+```
+
+
 ### 1. Prerequisites (For Cross-Compilation)
 If you want to build for Raspberry Pi 4B on your Ubuntu machine, you must install the ARM64 cross-compiler:
 
@@ -80,10 +106,35 @@ chmod +x ModuleTest_rpi
 | --- | --- | --- |
 | `.HELP` | Show available commands | `.HELP` |
 | `.MATH` | Perform math operations (a + b, a*b) | `.MATH 10 20` |
-| `.TEST` | Run internal module logic validation | `.TEST` |
+| `.PWD` | Print the current working directory | `.PWD` |
+| `.TIME` | Print the current local time | `.TIME` |
+| `.MEM` | Show total, available, and swap memory | `.MEM` |
+| `.STRESS` | Run CPU and memory stress test | `.STRESS 10 1 128` |
 | `.LS` | List files in current directory (RPi) | `.LS` |
 | `.INFO` | Show build date and version | `.INFO` |
 | `.EXIT` | Terminate the application | `.EXIT` |
+
+### Stress Test
+
+```text
+.STRESS
+.STRESS 30
+.STRESS 30 2 256
+```
+
+參數依序為：持續秒數、CPU worker 數量、記憶體 MB：
+
+* 預設：10 秒、1 個 CPU worker、128 MB
+* 秒數範圍：1–3600
+* CPU worker 範圍：1–256
+* 記憶體範圍：1–10240 MB
+
+樹莓派執行前請安裝：
+
+```bash
+sudo apt update
+sudo apt install stress-ng
+```
 
 
 ## Project Structure

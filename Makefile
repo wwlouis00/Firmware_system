@@ -3,7 +3,7 @@
 #  Supports: Ubuntu (x86_64) & Raspberry Pi 4B (AArch64)
 # ------------------------------------------------------------
 
-OPDIR = $(shell pwd)
+TOPDIR := $(CURDIR)
 export TOPDIR
 
 # 基礎檔名
@@ -16,15 +16,17 @@ PLATFORM    ?= ubuntu
 # ------------------------------------------------------------
 # 平台選擇與編譯器設定
 # ------------------------------------------------------------
-ifeq ($(PLATFORM), rpi)
+ifeq ($(PLATFORM),rpi)
     # 樹莓派 4B (64位元) 交叉編譯器
     # 請先執行 sudo apt install gcc-aarch64-linux-gnu 安裝
 	CC     := aarch64-linux-gnu-gcc
 	TARGET := $(TARGET_BASE)_rpi
-else
+else ifeq ($(PLATFORM),ubuntu)
     # 預設 Ubuntu 本地編譯器
 	CC     := gcc
 	TARGET := $(TARGET_BASE)_ubuntu
+else
+	$(error PLATFORM must be 'ubuntu' or 'rpi')
 endif
 
 # ------------------------------------------------------------
@@ -34,11 +36,13 @@ CFLAGS := -Wall -Wextra -Wpedantic -Wundef
 CFLAGS += -std=c99 -fstack-protector-strong
 CFLAGS += -Wwrite-strings -Wconversion -Wshadow
 CFLAGS += -Wstrict-prototypes -Wmissing-prototypes
+LDFLAGS :=
 
 ifeq ($(BUILD), release)
 	CFLAGS += -O2 -DNDEBUG
 else ifeq ($(BUILD), asan)
 	CFLAGS += -fsanitize=address,undefined -g -O0 -DDEBUG
+	LDFLAGS += -fsanitize=address,undefined
 else
 	CFLAGS += -g -O0 -DDEBUG
 endif
@@ -47,7 +51,7 @@ endif
 # 自動掃描目錄與檔案 (Auto-discovery)
 # ------------------------------------------------------------
 # 取得 test 目錄下的所有子目錄名稱
-TEST_SUB_DIRS := $(patsubst %/,%,$(shell ls -d test/*/ 2>/dev/null))
+TEST_SUB_DIRS := $(patsubst %/,%,$(sort $(dir $(wildcard test/*/*.c))))
 
 # 原始碼與標頭檔目錄
 SRC_DIRS := . test $(TEST_SUB_DIRS)
@@ -70,7 +74,7 @@ all: $(TARGET)
 
 # 連結 (Linking)
 $(TARGET): $(OBJS)
-	$(CC) $(CFLAGS) -o $@ $^
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^
 	@echo "------------------------------------------------"
 	@echo "  Build Success: $(TARGET)"
 	@echo "  Platform:      $(PLATFORM)"
@@ -85,8 +89,9 @@ $(TARGET): $(OBJS)
 # 清除暫存檔 (只清除目前平台產出的檔案)
 # ------------------------------------------------------------
 clean:
-	@echo "Cleaning up $(PLATFORM) objects and binaries..."
-	$(RM) $(OBJS)
+	@echo "Cleaning all objects and binaries..."
+	@$(RM) $(foreach d,$(SRC_DIRS),$(wildcard $(d)/*.o))
+	@$(RM) ModuleTest ModuleTest_ubuntu ModuleTest_rpi
 
 # ------------------------------------------------------------
 # 使用說明
