@@ -186,3 +186,23 @@ Louis Wang
 - `.INFO` shows the git version (`git describe`) baked in at build time.
 - `make analyze` runs cppcheck, `make format` runs clang-format
   (style in `.clang-format`).
+
+## Module tests: I2C / GPIO
+
+- `.I2C [bus]` scans `/dev/i2c-<bus>` for responding devices.
+- `.GPIO [chip]` reports `/dev/gpiochip<chip>` name/label/line count.
+- Without the hardware both report `[SKIP]`, so one binary works on a
+  dev PC and on the target board.
+
+## Docker
+
+```bash
+docker compose build
+docker compose run --rm firmware          # runs the smoke suite
+PLATFORM=rpi docker compose build         # cross-compile for Raspberry Pi
+```
+
+The image is a two-stage build: compile + CLI tests in the build stage,
+only the binary and `configs/` in the runtime stage. Uncomment the
+`devices:` block in `docker-compose.yml` to pass real I2C/GPIO hardware
+into the container.

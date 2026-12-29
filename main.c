@@ -18,6 +18,8 @@
 
 
 #include "math_utils.h"
+#include "i2c_test.h"
+#include "gpio_test.h"
 #include "test_suite.h"
 #include "version.h"
 #include "define.h"
@@ -63,6 +65,8 @@ static const command_t cmd_table[] =
 {
     { ".LS", "Linux CMD test",                  linux_test },
     { ".MATH", "Math test: .MATH a b",          cmd_math },
+    { ".I2C", "I2C bus scan: .I2C [bus]",       cmd_i2c },
+    { ".GPIO", "GPIO chip info: .GPIO [chip]",  cmd_gpio },
     { ".PWD", "Print current working directory", cmd_pwd },
     { ".TIME", "Print current local time",       cmd_time },
     { ".MEM", "Display memory information",      cmd_mem },

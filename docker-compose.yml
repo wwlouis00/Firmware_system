@@ -1,0 +1,12 @@
+services:
+  firmware:
+    build:
+      context: .
+      args:
+        PLATFORM: ${PLATFORM:-ubuntu}
+        UBUNTU_VERSION: ${UBUNTU_VERSION:-24.04}
+    image: firmware-system:latest
+    # Uncomment on a board/PC with real hardware to test I2C/GPIO:
+    # devices:
+    #   - /dev/i2c-1:/dev/i2c-1
+    #   - /dev/gpiochip0:/dev/gpiochip0
