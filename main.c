@@ -59,7 +59,7 @@ static void cmd_smoke(int argc, char *argv[]);
 /*                               Command Table                                 */
 /* -------------------------------------------------------------------------- */
 
-static command_t cmd_table[] =
+static const command_t cmd_table[] =
 {
     { ".LS", "Linux CMD test",                  linux_test },
     { ".MATH", "Math test: .MATH a b",          cmd_math },

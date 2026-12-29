@@ -59,15 +59,21 @@ INC_DIRS := . test include $(TEST_SUB_DIRS)
 
 # 自動抓取所有 .c 檔並轉換成 .o 檔名
 SRCS     := $(foreach d,$(SRC_DIRS),$(wildcard $(d)/*.c))
-OBJS     := $(patsubst %.c,%.o,$(SRCS))
+# Objects live in a per-platform/per-mode build dir so switching
+# PLATFORM or BUILD never reuses stale objects from another config.
+BUILD_DIR := build/$(PLATFORM)-$(BUILD)
+OBJS     := $(patsubst %.c,$(BUILD_DIR)/%.o,$(SRCS))
+DEPS     := $(OBJS:.o=.d)
 
 # 加入 -I 旗標以搜尋標頭檔
 CPPFLAGS := $(addprefix -I,$(INC_DIRS))
+GIT_VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo unknown)
+CPPFLAGS += -DBUILD_INFO=\"$(GIT_VERSION)\"
 
 # ------------------------------------------------------------
 # 編譯規則
 # ------------------------------------------------------------
-.PHONY: all clean help smoke test
+.PHONY: all clean help smoke test analyze format
 
 # 預設目標
 all: $(TARGET)
@@ -91,16 +97,20 @@ $(TARGET): $(OBJS)
 	@echo "  Compiler:      $(CC)"
 	@echo "------------------------------------------------"
 
-# 編譯 (Compiling .c to .o)
-%.o: %.c
-	$(CC) $(CFLAGS) $(CPPFLAGS) -c $< -o $@
+# 編譯 (Compiling .c to .o, with automatic header dependency tracking)
+$(BUILD_DIR)/%.o: %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -MMD -MP -c $< -o $@
+
+-include $(DEPS)
 
 # ------------------------------------------------------------
 # 清除暫存檔 (只清除目前平台產出的檔案)
 # ------------------------------------------------------------
 clean:
 	@echo "Cleaning all objects and binaries..."
-	@$(RM) $(foreach d,$(SRC_DIRS),$(wildcard $(d)/*.o))
+	@$(RM) -r build
+	@$(RM) $(foreach d,$(SRC_DIRS),$(wildcard $(d)/*.o) $(wildcard $(d)/*.d))
 	@$(RM) ModuleTest ModuleTest_ubuntu ModuleTest_rpi
 
 # ------------------------------------------------------------
@@ -113,3 +123,11 @@ help:
 	@echo "  make BUILD=release     - 開啟 O2 優化"
 	@echo "  make PLATFORM=ubuntu test - 執行 CLI 回歸測試"
 	@echo "  make clean             - 清除所有產出物"
+analyze:
+	@command -v cppcheck >/dev/null || { echo "cppcheck not installed: sudo apt install cppcheck"; exit 1; }
+	cppcheck --enable=warning,style,performance,portability --std=c99 \
+		--suppress=missingIncludeSystem $(addprefix -I,$(INC_DIRS)) main.c test
+
+format:
+	@command -v clang-format >/dev/null || { echo "clang-format not installed: sudo apt install clang-format"; exit 1; }
+	clang-format -i main.c include/*.h test/math/*.[ch] test/suite/*.[ch]

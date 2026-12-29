@@ -177,3 +177,12 @@ sudo apt install stress-ng
 ## Author
 
 Louis Wang
+## Build improvements
+
+- Objects are built under `build/<platform>-<mode>/`, so switching
+  `PLATFORM` or `BUILD` never reuses stale objects.
+- Header dependencies are tracked automatically (`-MMD -MP`):
+  touching a header rebuilds only what depends on it.
+- `.INFO` shows the git version (`git describe`) baked in at build time.
+- `make analyze` runs cppcheck, `make format` runs clang-format
+  (style in `.clang-format`).
