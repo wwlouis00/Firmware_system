@@ -9,12 +9,16 @@
 /*                              Include Files                                  */
 /* -------------------------------------------------------------------------- */
 
+#define _POSIX_C_SOURCE 200809L
+
 #include <stdio.h>
 #include <string.h>
 #include <dirent.h>
 #include <time.h>
 #include <unistd.h>
 #include <sys/utsname.h>
+#include <strings.h>
+#include <limits.h>
 
 
 #include "math_utils.h"
@@ -128,7 +132,7 @@ static void linux_test(int argc, char **argv)
 
 static void cmd_pwd(int argc, char *argv[])
 {
-    char cwd[256];
+    char cwd[PATH_MAX];
 
     (void)argc;
     (void)argv;
@@ -143,25 +147,24 @@ static void cmd_pwd(int argc, char *argv[])
 static void cmd_time(int argc, char *argv[])
 {
     time_t now;
-    struct tm *local;
+    struct tm local;
 
     (void)argc;
     (void)argv;
 
     now = time(NULL);
-    local = localtime(&now);
-    if (local == NULL) {
-        perror("localtime");
+    if (localtime_r(&now, &local) == NULL) {
+        perror("localtime_r");
         return;
     }
 
     printf("Local time: %04d-%02d-%02d %02d:%02d:%02d\n",
-           local->tm_year + 1900,
-           local->tm_mon + 1,
-           local->tm_mday,
-           local->tm_hour,
-           local->tm_min,
-           local->tm_sec);
+           local.tm_year + 1900,
+           local.tm_mon + 1,
+           local.tm_mday,
+           local.tm_hour,
+           local.tm_min,
+           local.tm_sec);
 }
 
 static void cmd_mem(int argc, char *argv[])
@@ -209,7 +212,7 @@ static void cmd_info(int argc, char *argv[])
 {
     (void)argc;
     (void)argv;
-    printf("\n[BUILD INFO] %s %s\n", __DATE__, __TIME__);
+    printf("\n[BUILD INFO] %s %s (%s)\n", __DATE__, __TIME__, BUILD_INFO);
     printf("\n[VERSION]    %s%03d_V%03d\n", PROJECT, TSTCODE_SUBVER, TSTCODE_VER);
 }
 
@@ -261,7 +264,7 @@ static void process_command(char *input)
 
     /* Check command table */
     for (int i = 0; i < cmd_count; i++) {
-        if (strcmp(argv[0], cmd_table[i].name) == 0) {
+        if (strcasecmp(argv[0], cmd_table[i].name) == 0) {
             cmd_table[i].handler(argc, argv);
             return;
         }
@@ -359,6 +362,7 @@ int main(int argc, char *argv[])
     while (!g_exit_flag) {
 
         printf("\n> ");
+        fflush(stdout);
         if (!fgets(input_buf, sizeof(input_buf), stdin)) {
             break;
         }

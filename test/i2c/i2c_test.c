@@ -31,7 +31,16 @@ void cmd_i2c(int argc, char *argv[])
     int addr;
 
     if (argc >= 2) {
-        bus = atoi(argv[1]);
+        char *end = NULL;
+        long parsed;
+        errno = 0;
+        parsed = strtol(argv[1], &end, 10);
+        if (errno != 0 || end == argv[1] || *end != '\0'
+            || parsed < 0 || parsed > 99) {
+            printf("Usage: .I2C [0-99]\n");
+            return;
+        }
+        bus = (int)parsed;
     }
     snprintf(path, sizeof(path), "/dev/i2c-%d", bus);
 

@@ -34,7 +34,16 @@ void cmd_gpio(int argc, char *argv[])
     struct gpiochip_info_min info;
 
     if (argc >= 2) {
-        chip = atoi(argv[1]);
+        char *end = NULL;
+        long parsed;
+        errno = 0;
+        parsed = strtol(argv[1], &end, 10);
+        if (errno != 0 || end == argv[1] || *end != '\0'
+            || parsed < 0 || parsed > 99) {
+            printf("Usage: .GPIO [0-99]\n");
+            return;
+        }
+        chip = (int)parsed;
     }
     snprintf(path, sizeof(path), "/dev/gpiochip%d", chip);
 
