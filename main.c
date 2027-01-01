@@ -58,6 +58,7 @@ static void cmd_exit(int argc, char *argv[]);
 static void linux_test(int argc, char **argv);
 static void cmd_pwd(int argc, char *argv[]);
 static void cmd_time(int argc, char *argv[]);
+static void cmd_uptime(int argc, char *argv[]);
 static void cmd_mem(int argc, char *argv[]);
 static void cmd_stress(int argc, char *argv[]);
 static void cmd_smoke(int argc, char *argv[]);
@@ -73,6 +74,7 @@ static const command_t cmd_table[] =
     { ".GPIO", "GPIO chip info: .GPIO [chip]",  cmd_gpio },
     { ".PWD", "Print current working directory", cmd_pwd },
     { ".TIME", "Print current local time",       cmd_time },
+    { ".UPTIME", "Print system uptime",          cmd_uptime },
     { ".MEM", "Display memory information",      cmd_mem },
     { ".STRESS", "Stress CPU/memory: .STRESS [seconds] [cpu] [memory_mb]", cmd_stress },
     { ".SMOKE", "Run the automated smoke suite", cmd_smoke },
@@ -165,6 +167,41 @@ static void cmd_time(int argc, char *argv[])
            local.tm_hour,
            local.tm_min,
            local.tm_sec);
+}
+
+
+
+
+static void cmd_uptime(int argc, char *argv[])
+{
+    FILE *uptime_file;
+    double seconds = 0.0;
+    long total;
+    long days;
+    long hours;
+    long minutes;
+
+    (void)argc;
+    (void)argv;
+
+    uptime_file = fopen("/proc/uptime", "r");
+    if (uptime_file == NULL) {
+        perror("/proc/uptime");
+        return;
+    }
+    if (fscanf(uptime_file, "%lf", &seconds) != 1 || seconds < 0.0) {
+        printf("Failed to read uptime\n");
+        fclose(uptime_file);
+        return;
+    }
+    fclose(uptime_file);
+
+    total = (long)seconds;
+    days = total / 86400;
+    hours = (total % 86400) / 3600;
+    minutes = (total % 3600) / 60;
+    printf("Uptime: %ld day(s) %02ld:%02ld:%02ld\n",
+           days, hours, minutes, total % 60);
 }
 
 static void cmd_mem(int argc, char *argv[])

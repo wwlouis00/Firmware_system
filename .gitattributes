@@ -1,0 +1,7 @@
+# Force LF line endings in the repo so Windows checkouts / Docker mounts
+# do not show every file as modified.
+* text=auto eol=lf
+*.sh text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+Makefile text eol=lf
